@@ -1,0 +1,9 @@
+{
+  "name": "receituario-servidor",
+  "version": "2.0.1",
+  "private": true,
+  "description": "Servidor de registros do Gerador de Receituário",
+  "main": "servidor.js",
+  "scripts": { "start": "node servidor.js" },
+  "engines": { "node": ">=18" }
+}
