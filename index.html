@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E7C7B">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="description" content="Gerador de receituários e listas de materiais, com salvamento local e sincronização entre dispositivos.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Receituário">
 <title>Receituário / Lista de Materiais</title>
 <style>
 *{box-sizing:border-box}
@@ -68,55 +76,77 @@ summary{cursor:pointer;font-weight:700}
 .diag{white-space:pre-line;font-size:.85rem;background:#F6F8FA;border-radius:8px;padding:10px;min-height:20px;margin-top:10px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#17202B;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+
+/* Camada de aplicativo: preserva a identidade visual original. */
+.marca{display:flex;align-items:center;gap:11px;min-width:0}
+.logo-app{width:42px;height:42px;flex:none;border-radius:13px;background:#0E7C7B;color:#fff;display:grid;place-items:center;font-size:25px;font-weight:800;box-shadow:0 4px 12px rgba(14,124,123,.18)}
+.top-acoes{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.instalar{background:#fff;border-color:#0E7C7B;color:#0E7C7B;padding:8px 12px;font-size:.82rem}
+.offline-hint{background:#FFF4DF;color:#805A12;border:1px solid #F1DDAF;border-radius:10px;padding:10px 12px;font-size:.82rem;line-height:1.45}
+[hidden]{display:none!important}
+button:focus-visible,.cr:focus-visible{outline:3px solid rgba(14,124,123,.28);outline-offset:2px}
+button:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:560px){
+  body{padding:10px}
+  .app{gap:12px}
+  .card{padding:14px;border-radius:12px}
+  .marca{align-items:flex-start}
+  .logo-app{width:38px;height:38px;border-radius:11px;font-size:22px}
+  .top{align-items:flex-start}
+  .top-acoes{width:100%;justify-content:space-between}
+  .pilula{max-width:100%;white-space:normal}
+  .linha{grid-template-columns:1fr;gap:0}
+  .previa{padding:10px}
+  .paper{padding:24px 18px;min-height:420px}
+  .paper h1{font-size:1.15rem}
+  .fer{width:100%}
+  .fer input{width:100%}
+  .fer button{flex:1}
+  .grade{grid-template-columns:1fr}
+}
+@media(max-width:360px){.top-acoes{align-items:stretch}.instalar,.pilula{width:100%;text-align:center;justify-content:center}}
+
 @media(max-width:900px){.principal{grid-template-columns:1fr}.fer input{width:100%}}
-@media print{body{background:#fff;padding:0}.top,.card:not(.previa .card),.reg,details,.toast{display:none!important}.principal{display:block}.previa{background:none;padding:0}.paper{border:none;padding:0;min-height:auto}}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff;padding:0;color:#000}
+  .top,.principal>section.card:first-child,.app>section.card,details,.toast,.offline-hint{display:none!important}
+  .app{display:block;max-width:none}
+  .principal{display:block}
+  .previa{display:block!important;background:#fff;border:0;padding:0}
+  .paper{display:block!important;border:none;padding:0;min-height:auto;box-shadow:none}
+  .paper h1{color:#000}
+  tr,td,th{break-inside:avoid}
+}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="top">
-    <div>
-      <h1>Receituário / Lista de Materiais</h1>
-      <p class="sub">Cada registro fica neste aparelho e no servidor.</p>
+    <div class="marca">
+      <div class="logo-app" aria-hidden="true">R</div>
+      <div><h1>Receituário / Lista de Materiais</h1><p class="sub">Seus registros neste aparelho e no servidor.</p></div>
     </div>
-    <button class="pilula checking" id="aviso" type="button">
-      <span id="avisoTexto">Verificando servidor...</span>
-    </button>
+    <div class="top-acoes">
+      <button class="instalar" id="btnInstalar" type="button" hidden>＋ Instalar aplicativo</button>
+      <button class="pilula checking" id="aviso" type="button" aria-live="polite"><span id="avisoTexto">Verificando servidor...</span></button>
+    </div>
   </div>
+  <div class="offline-hint" id="offlineHint" hidden>Você está sem internet. Os registros continuam disponíveis neste aparelho e serão sincronizados quando a conexão voltar.</div>
 
   <div class="principal">
-    <!-- FORMULÁRIO -->
     <section class="card">
       <h2 id="titulo">Novo registro</h2>
-
       <div class="sec">Responsável</div>
       <div class="linha">
-        <div class="campo">
-          <label for="medico">Médico(a) *</label>
-          <input id="medico" autocomplete="off" placeholder="Dr(a). Nome Sobrenome">
-        </div>
-        <div class="campo">
-          <label for="crm">CRM</label>
-          <input id="crm" autocomplete="off" placeholder="12345-SP">
-        </div>
+        <div class="campo"><label for="medico">Médico(a) *</label><input id="medico" autocomplete="off" placeholder="Dr(a). Nome Sobrenome"></div>
+        <div class="campo"><label for="crm">CRM</label><input id="crm" autocomplete="off" placeholder="12345-SP"></div>
       </div>
-
       <div class="sec">Procedimento</div>
-      <div class="campo">
-        <label for="procedimento">Procedimento *</label>
-        <input id="procedimento" autocomplete="off" placeholder="Ex: Artroplastia de joelho">
-      </div>
-      <div class="campo">
-        <label for="data">Data</label>
-        <input type="date" id="data">
-      </div>
-
+      <div class="campo"><label for="procedimento">Procedimento *</label><input id="procedimento" autocomplete="off" placeholder="Ex: Artroplastia de joelho"></div>
+      <div class="campo"><label for="data">Data</label><input type="date" id="data"></div>
       <div class="sec">Itens</div>
-      <div class="campo">
-        <textarea id="itens" placeholder="2 Clonidina&#10;2 Cefuroxima&#10;6 Dexametasona"></textarea>
-        <p class="dica">Uma linha por item. Comece com a quantidade.</p>
-      </div>
-
+      <div class="campo"><textarea id="itens" placeholder="2 Clonidina&#10;2 Cefuroxima&#10;6 Dexametasona"></textarea><p class="dica">Uma linha por item. Comece com a quantidade.</p></div>
       <div class="acoes">
         <button class="b-pri" id="btnSalvar" type="button">💾 Salvar (Ctrl+S)</button>
         <button id="btnPdf" type="button">📄 Salvar em PDF</button>
@@ -125,7 +155,6 @@ summary{cursor:pointer;font-weight:700}
       <p class="msg" id="msg" aria-live="polite"></p>
     </section>
 
-    <!-- PRÉVIA -->
     <section class="previa card">
       <div class="paper">
         <h1>Prescrição / Lista de Materiais</h1>
@@ -134,21 +163,12 @@ summary{cursor:pointer;font-weight:700}
           <div><strong>Procedimento:</strong> <span class="b" id="pProc">_________________________</span></div>
           <div><strong>Data:</strong> <span class="b" id="pData">_________________</span></div>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th class="q">Qtd.</th>
-              <th>Item</th>
-            </tr>
-          </thead>
-          <tbody id="pItens"></tbody>
-        </table>
+        <table><thead><tr><th class="q">Qtd.</th><th>Item</th></tr></thead><tbody id="pItens"></tbody></table>
         <p class="pf">Assinatura</p>
       </div>
     </section>
   </div>
 
-  <!-- REGISTROS SALVOS -->
   <section class="card">
     <div class="reg-topo">
       <h2 style="margin:0">Registros salvos<span class="cont" id="total">0</span></h2>
@@ -159,215 +179,128 @@ summary{cursor:pointer;font-weight:700}
         <input type="file" id="arquivo" accept=".html,.json,application/json,text/html" style="display:none">
       </div>
     </div>
-
     <div class="filtros">
       <button class="chip on" data-f="todos" type="button">Todos <span id="nTodos">0</span></button>
       <button class="chip" data-f="pendentes" type="button">⏳ Pendentes <span id="nPend">0</span></button>
       <button class="chip" data-f="confirmados" type="button">✓ Salvos no servidor <span id="nOk">0</span></button>
     </div>
-
     <div class="grade" id="grade"></div>
 
-    **Summary:**
-⚙️ Servidor e senha
-      <div class="campo" style="margin-top:10px">
-        <label for="cfgServidor">Endereço do servidor</label>
-        <input id="cfgServidor" autocomplete="off">
-      </div>
-      <div class="campo">
-        <label for="cfgSenha">Senha (igual à variável SENHA no Render)</label>
-        <input id="cfgSenha" type="password" autocomplete="off">
-      </div>
+    <details id="cfg">
+      <summary>⚙️ Servidor e senha</summary>
+      <div class="campo" style="margin-top:10px"><label for="cfgServidor">Endereço do servidor</label><input id="cfgServidor" autocomplete="off"></div>
+      <div class="campo"><label for="cfgSenha">Senha (igual à variável SENHA no Render)</label><input id="cfgSenha" type="password" autocomplete="off"></div>
       <div class="acoes" style="grid-template-columns:1fr 1fr">
         <button class="b-pri" id="btnSalvarCfg" type="button">Salvar configuração</button>
         <button id="btnTestar" type="button">Testar conexão</button>
       </div>
       <div class="diag" id="diag"></div>
+    </details>
   </section>
 </div>
-
 <div class="toast" id="toast"></div>
 
 <script>
 (function () {
   'use strict';
-
   var CFG_KEY = 'receituario-config';
   var LOCAL_KEY = 'receitas-local-v2';
   var LOCAL_ANTIGO = 'receitas-local-v1';
   var SENHA_ANTIGA = 'receituario-senha';
   var SERVIDOR_PADRAO = 'https://receituario-servidor-w5p8.onrender.com';
-  var TEMPO = 40000;
-  var INTERVALO = 60000;
+  var TEMPO = 40000, INTERVALO = 60000;
 
-  var cur = null;
-  var filtro = 'todos';
-  var sujo = false;
-  var ocupado = false;
-  var refazer = false;
+  var cur = null, filtro = 'todos', sujo = false, ocupado = false, refazer = false;
 
   function $(id) { return document.getElementById(id); }
+  function hojeISO() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+  function dataBR(s) { return (s && /^\d{4}-\d{2}-\d{2}$/.test(s)) ? s.split('-').reverse().join('/') : ''; }
+  function hora() { return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+  function novoId() { return 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9); }
+  function linhas(t) { return String(t || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean); }
+  function separar(l) { var m = l.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/); return m ? { q: m[1].replace('.', ','), n: m[2].trim() } : { q: '', n: l }; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  function hojeISO() {
-    var d = new Date();
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-    return d.toISOString().slice(0, 10);
-  }
-
-  function dataBR(s) {
-    return (s && /^\d{4}-\d{2}-\d{2}$/.test(s)) ? s.split('-').reverse().join('/') : '';
-  }
-
-  function hora() {
-    return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  }
-
-  function novoId() {
-    return 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
-  }
-
-  function linhas(t) {
-    return String(t || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
-  }
-
-  function separar(l) {
-    var m = l.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/);
-    return m ? { q: m[1].replace('.', ','), n: m[2].trim() } : { q: '', n: l };
-  }
-
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-
-  // ===== Configuração =====
   function cfg() {
-    try {
-      var c = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
-      if (c && c.servidor) return c;
-    } catch (e) {}
-    return {
-      servidor: SERVIDOR_PADRAO,
-      senha: localStorage.getItem(SENHA_ANTIGA) || ''
-    };
+    try { var c = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); if (c && c.servidor) return c; } catch (e) {}
+    return { servidor: SERVIDOR_PADRAO, senha: localStorage.getItem(SENHA_ANTIGA) || '' };
   }
+  function base() { return cfg().servidor.trim().replace(/\/lista\/?$/, '').replace(/\/+$/, ''); }
 
-  function base() {
-    return cfg().servidor.trim().replace(/\/lista\/?\( /, '').replace(/\/+ \)/, '');
-  }
-
-  // ===== Mensagens =====
-  function msg(t, tipo) {
-    $('msg').textContent = t || '';
-    $('msg').className = 'msg' + (tipo ? ' ' + tipo : '');
-  }
-
-  function aviso(estado, texto) {
-    $('aviso').className = 'pilula ' + estado;
-    $('avisoTexto').textContent = texto;
-  }
-
+  function msg(t, tipo) { $('msg').textContent = t || ''; $('msg').className = 'msg' + (tipo ? ' ' + tipo : ''); }
+  function aviso(estado, texto) { $('aviso').className = 'pilula ' + estado; $('avisoTexto').textContent = texto; }
   function toast(t) {
-    var el = $('toast');
-    el.textContent = t;
-    el.classList.add('on');
-    clearTimeout(el._t);
-    el._t = setTimeout(function () { el.classList.remove('on'); }, 2500);
+    var el = $('toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 2500);
   }
+  window.addEventListener('error', function (e) { msg('Erro inesperado: ' + (e.message || e.error), 'erro'); });
 
-  window.addEventListener('error', function (e) {
-    msg('Erro inesperado: ' + (e.message || e.error), 'erro');
-  });
-
-  // ===== Armazenamento local =====
+  // ===== Armazenamento neste aparelho =====
   function lerLocal() {
-    try {
-      var v2 = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
-      if (Array.isArray(v2)) return v2.filter(function (r) { return r && typeof r.id === 'string'; });
-    } catch (e) {}
+    try { var v2 = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); if (Array.isArray(v2)) return v2.filter(function (r) { return r && typeof r.id === 'string'; }); } catch (e) {}
     try {
       var v1 = JSON.parse(localStorage.getItem(LOCAL_ANTIGO) || '[]');
-      if (Array.isArray(v1)) {
-        return v1.filter(function (r) { return r && r.id; }).map(function (r) {
-          return Object.assign({ apagado: false, atualizadoEm: 0, sincronizado: false }, r);
-        });
-      }
+      if (Array.isArray(v1)) return v1.filter(function (r) { return r && r.id; }).map(function (r) { return Object.assign({ apagado: false, atualizadoEm: 0, sincronizado: false }, r); });
     } catch (e) {}
     return [];
   }
-
   function gravarLocal(l) {
-    try {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(l));
-      return true;
-    } catch (e) {
-      msg('Não foi possível gravar neste aparelho. Faça um backup agora.', 'erro');
-      return false;
-    }
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(l)); return true; }
+    catch (e) { msg('Não foi possível gravar neste aparelho. Faça um backup agora.', 'erro'); return false; }
   }
-
+  // Desempate determinístico: ignora apenas o estado local de sincronização.
+  function assinaturaRegistro(r) {
+    var obj = {};
+    Object.keys(r).sort().forEach(function (k) { if (k !== 'sincronizado') obj[k] = r[k]; });
+    return JSON.stringify(obj);
+  }
+  // Mescla por ID. A versão mais recente prevalece; em empate, exclusão e assinatura estável.
   function mesclar(a, b) {
     var m = new Map();
     a.concat(b).forEach(function (r) {
       if (!r || !r.id) return;
       var x = m.get(r.id);
-      if (!x || (Number(r.atualizadoEm) || 0) > (Number(x.atualizadoEm) || 0)) {
-        m.set(r.id, r);
-      }
+      var tr = Number(r.atualizadoEm) || 0;
+      var tx = x ? (Number(x.atualizadoEm) || 0) : -1;
+      var empate = !!x && tr === tx;
+      var exclusaoVence = empate && r.apagado && !x.apagado;
+      var desempate = empate && Boolean(r.apagado) === Boolean(x.apagado) && assinaturaRegistro(r) > assinaturaRegistro(x);
+      if (!x || tr > tx || exclusaoVence || desempate) m.set(r.id, r);
     });
     return Array.from(m.values());
   }
 
   // ===== Rede =====
   function rede(url, opt) {
-    var c = new AbortController();
-    var t = setTimeout(function () { c.abort(); }, TEMPO);
-    return fetch(url, Object.assign({ cache: 'no-store', signal: c.signal }, opt || {}))
-      .finally(function () { clearTimeout(t); });
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, TEMPO);
+    return fetch(url, Object.assign({ cache: 'no-store', signal: c.signal }, opt || {})).finally(function () { clearTimeout(t); });
   }
-
   function tentar(url, opt, n, rot) {
     function ir(i) {
-      return rede(url, opt).then(function (r) {
-        if (r.status >= 500) throw new Error('HTTP ' + r.status);
-        return r;
-      }).catch(function (e) {
-        if (i >= n) throw e;
-        aviso('checking', rot + ': aguardando o servidor (' + (i + 1) + ' de ' + n + ')...');
-        return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () {
-          return ir(i + 1);
+      return rede(url, opt).then(function (r) { if (r.status >= 500) throw new Error('HTTP ' + r.status); return r; })
+        .catch(function (e) {
+          if (i >= n) throw e;
+          aviso('checking', rot + ': aguardando o servidor (' + (i + 1) + ' de ' + n + ')...');
+          return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return ir(i + 1); });
         });
-      });
     }
     return ir(1);
   }
-
   function explica(e) {
     var m = e && e.message;
-    if (e && e.name === 'AbortError') {
-      return 'O servidor não respondeu em 40 segundos. Ele pode estar acordando: aguarde 1 minuto e tente de novo.';
-    }
+    if (e && e.name === 'AbortError') return 'O servidor não respondeu em 40 segundos. Ele pode estar acordando: aguarde 1 minuto e tente de novo.';
     if (m === 'SEM_SENHA') return 'Falta a senha. Abra "Servidor e senha", digite a senha e salve.';
     if (m === 'SENHA_ERRADA') return 'Senha incorreta. Ela precisa ser exatamente igual à variável SENHA no Render.';
     if (e instanceof TypeError) return 'Sem conexão com a internet, ou o endereço do servidor está errado.';
     return 'Erro: ' + (m || 'falha desconhecida') + '.';
   }
 
-  // ===== Teste de conexão =====
+  // ===== Teste de conexão, passo a passo =====
   function testar() {
-    var passos = [];
-    var c = cfg();
-    var b = base();
-
-    function passo(t) {
-      passos.push(t);
-      $('diag').textContent = passos.join('\n');
-    }
-
+    var passos = [], c = cfg(), b = base();
+    function passo(t) { passos.push(t); $('diag').textContent = passos.join('\n'); }
     $('diag').textContent = '';
     passo('1. Procurando o servidor em ' + b + ' ...');
-
     rede(b + '/ping').then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       passo('   ✓ Servidor respondeu.');
@@ -379,29 +312,18 @@ summary{cursor:pointer;font-weight:700}
       if (!r.ok) throw new Error('HTTP ' + r.status);
       passo('   ✓ Senha correta.');
       passo('Tudo certo: o salvamento no servidor vai funcionar.');
-    }).catch(function (e) {
-      passo('✗ ' + explica(e));
-    });
+    }).catch(function (e) { passo('✗ ' + explica(e)); });
   }
 
   // ===== Sincronização =====
   function sincronizar(manual) {
-    if (ocupado) {
-      refazer = true;
-      return Promise.resolve();
-    }
-
+    if (ocupado) { refazer = true; return Promise.resolve(); }
+    if (!navigator.onLine) { atualizarEstadoRede(); aviso('off', 'Sem internet · dados neste aparelho'); msg('Sem internet. Os dados estão guardados neste aparelho e serão sincronizados quando a conexão voltar.', 'erro'); return Promise.resolve(); }
     var c = cfg();
-    if (!c.senha) {
-      aviso('senha', 'Toque para configurar a senha');
-      return Promise.resolve();
-    }
-
+    if (!c.senha) { aviso('senha', 'Toque para configurar a senha'); msg('Dados guardados neste aparelho. Configure a senha para sincronizar com o servidor.', 'erro'); return Promise.resolve(); }
     ocupado = true;
     aviso('checking', 'Sincronizando...');
-    var h = { Authorization: 'Bearer ' + c.senha };
-    var n = manual ? 3 : 1;
-
+    var h = { Authorization: 'Bearer ' + c.senha }, n = manual ? 3 : 1;
     return tentar(base() + '/lista', { headers: h }, n, 'Lendo')
       .then(function (r) {
         if (r.status === 401) throw new Error('SENHA_ERRADA');
@@ -417,72 +339,47 @@ summary{cursor:pointer;font-weight:700}
         }, n, 'Enviando').then(function (r) {
           if (r.status === 401) throw new Error('SENHA_ERRADA');
           if (!r.ok) throw new Error('HTTP ' + r.status);
-
-          var env = new Map(junto.map(function (x) {
-            return [x.id, Number(x.atualizadoEm) || 0];
-          }));
-
-          var fin = mesclar(lerLocal(), junto).map(function (x) {
-            return Object.assign({}, x, {
-              sincronizado: env.get(x.id) === (Number(x.atualizadoEm) || 0)
-            });
+          return r.json();
+        }).then(function (resposta) {
+          // Usa a lista confirmada pelo servidor para não marcar como salvo um conflito rejeitado.
+          var confirmados = Array.isArray(resposta.lista) ? resposta.lista : junto;
+          var mapaServidor = new Map(confirmados.map(function (x) { return [x.id, x]; }));
+          var fin = mesclar(lerLocal(), confirmados).map(function (x) {
+            var remoto = mapaServidor.get(x.id);
+            var igual = !!remoto && assinaturaRegistro(remoto) === assinaturaRegistro(x);
+            return Object.assign({}, x, { sincronizado: igual });
           });
-
           gravarLocal(fin);
           var falta = fin.filter(function (x) { return !x.sincronizado; }).length;
-
-          aviso('ok', falta
-            ? 'Servidor OK · ' + falta + ' aguardando'
-            : 'Servidor OK · tudo salvo às ' + hora());
-
-          msg(falta
-            ? 'Alguns registros ainda não foram confirmados. Toque no aviso para tentar de novo.'
-            : 'Salvo no servidor às ' + hora() + '.',
-            falta ? 'erro' : 'ok');
+          aviso('ok', falta ? 'Servidor OK · ' + falta + ' aguardando' : 'Servidor OK · tudo salvo às ' + hora());
+          msg(falta ? 'Alguns registros ainda não foram confirmados. Toque no aviso para tentar de novo.' : 'Salvo no servidor às ' + hora() + '.', falta ? 'erro' : 'ok');
         });
       })
       .catch(function (e) {
-        if (e.message === 'SENHA_ERRADA') {
-          aviso('senha', 'Senha incorreta · toque para corrigir');
-        } else {
-          aviso('off', 'Servidor indisponível · toque para tentar');
-        }
+        if (e.message === 'SENHA_ERRADA') aviso('senha', 'Senha incorreta · toque para corrigir');
+        else aviso('off', 'Servidor indisponível · toque para tentar');
         msg(explica(e) + ' Seus dados continuam neste aparelho.', 'erro');
       })
       .then(function () {
         ocupado = false;
         render();
-        if (refazer) {
-          refazer = false;
-          sincronizar(false);
-        }
+        if (refazer) { refazer = false; sincronizar(false); }
       });
   }
 
   // ===== Formulário e prévia =====
   function valores() {
-    return {
-      medico: $('medico').value.trim(),
-      crm: $('crm').value.trim(),
-      procedimento: $('procedimento').value.trim(),
-      data: $('data').value,
-      itens: $('itens').value
-    };
+    return { medico: $('medico').value.trim(), crm: $('crm').value.trim(), procedimento: $('procedimento').value.trim(), data: $('data').value, itens: $('itens').value };
   }
-
   function papel() {
     var v = valores();
     $('pMedico').textContent = v.medico || '_________________________';
     $('pCrm').textContent = v.crm ? '  ·  CRM ' + v.crm : '';
     $('pProc').textContent = v.procedimento || '_________________________';
     $('pData').textContent = dataBR(v.data) || '_________________';
-
     var ls = linhas(v.itens);
     $('pItens').innerHTML = ls.length
-      ? ls.map(function (l) {
-          var s = separar(l);
-          return '<tr><td class="q">' + esc(s.q) + '</td><td>' + esc(s.n) + '</td></tr>';
-        }).join('')
+      ? ls.map(function (l) { var s = separar(l); return '<tr><td class="q">' + esc(s.q) + '</td><td>' + esc(s.n) + '</td></tr>'; }).join('')
       : '<tr><td colspan="2" class="v">Nenhum item adicionado.</td></tr>';
   }
 
@@ -490,28 +387,17 @@ summary{cursor:pointer;font-weight:700}
     var v = valores();
     $('medico').classList.toggle('bad', !v.medico);
     $('procedimento').classList.toggle('bad', !v.procedimento);
-
     if (!v.medico) return msg('Informe o nome do médico.', 'erro');
     if (!v.procedimento) return msg('Informe o procedimento.', 'erro');
-
     var l = lerLocal();
     if (!cur) cur = novoId();
-
     var ant = l.find(function (r) { return r.id === cur; });
-    var reg = Object.assign(v, {
-      id: cur,
-      apagado: false,
-      sincronizado: false,
-      criadoEm: (ant && ant.criadoEm) || Date.now(),
-      atualizadoEm: Date.now()
-    });
-
+    var agora = Date.now();
+    var atualizado = Math.max(agora, (Number(ant && ant.atualizadoEm) || 0) + 1);
+    var reg = Object.assign(v, { id: cur, apagado: false, sincronizado: false, criadoEm: (ant && ant.criadoEm) || agora, atualizadoEm: atualizado });
     var i = l.findIndex(function (r) { return r.id === cur; });
-    if (i >= 0) l[i] = reg;
-    else l.unshift(reg);
-
+    if (i >= 0) l[i] = reg; else l.unshift(reg);
     if (!gravarLocal(l)) return;
-
     sujo = false;
     msg('Salvo neste aparelho às ' + hora() + '. Enviando ao servidor...');
     toast('Registro salvo');
@@ -519,22 +405,14 @@ summary{cursor:pointer;font-weight:700}
     sincronizar(true);
   }
 
+  // Excluir marca como apagado. A marca vai ao servidor, então o registro não volta.
   function excluir(id) {
-    var l = lerLocal();
-    var i = l.findIndex(function (r) { return r.id === id; });
+    var l = lerLocal(), i = l.findIndex(function (r) { return r.id === id; });
     if (i < 0) return;
-
     if (!confirm('Excluir "' + (l[i].procedimento || 'este registro') + '"?\n\nEle sai da lista, mas continua no histórico.')) return;
-
-    l[i] = Object.assign({}, l[i], {
-      apagado: true,
-      sincronizado: false,
-      atualizadoEm: Date.now()
-    });
-
+    l[i] = Object.assign({}, l[i], { apagado: true, sincronizado: false, atualizadoEm: Math.max(Date.now(), (Number(l[i].atualizadoEm) || 0) + 1) });
     if (!gravarLocal(l)) return;
     if (cur === id) novo(true);
-
     toast('Registro excluído');
     render();
     sincronizar(true);
@@ -543,9 +421,7 @@ summary{cursor:pointer;font-weight:700}
   function carregar(id) {
     var r = lerLocal().find(function (x) { return x.id === id && !x.apagado; });
     if (!r) return;
-
     if (sujo && !confirm('Há alterações não salvas. Descartar?')) return;
-
     cur = id;
     $('titulo').textContent = 'Editando registro';
     $('medico').value = r.medico || '';
@@ -561,13 +437,10 @@ summary{cursor:pointer;font-weight:700}
 
   function novo(semPerguntar) {
     if (!semPerguntar && sujo && !confirm('Há alterações não salvas. Descartar?')) return;
-
     cur = null;
     sujo = false;
     $('titulo').textContent = 'Novo registro';
-    ['medico', 'crm', 'procedimento', 'itens'].forEach(function (id) {
-      $(id).value = '';
-    });
+    ['medico', 'crm', 'procedimento', 'itens'].forEach(function (id) { $(id).value = ''; });
     $('medico').classList.remove('bad');
     $('procedimento').classList.remove('bad');
     $('data').value = hojeISO();
@@ -577,25 +450,17 @@ summary{cursor:pointer;font-weight:700}
     $('medico').focus();
   }
 
-  // ===== Lista de registros =====
+  // ===== Lista =====
   function render() {
-    var todos = lerLocal()
-      .filter(function (r) { return !r.apagado; })
-      .sort(function (a, b) {
-        return (Number(b.atualizadoEm) || 0) - (Number(a.atualizadoEm) || 0);
-      });
-
+    var todos = lerLocal().filter(function (r) { return !r.apagado; })
+      .sort(function (a, b) { return (Number(b.atualizadoEm) || 0) - (Number(a.atualizadoEm) || 0); });
     var pend = todos.filter(function (r) { return !r.sincronizado; }).length;
     var termo = $('busca').value.trim().toLowerCase();
-
     $('total').textContent = todos.length;
     $('nTodos').textContent = todos.length;
     $('nPend').textContent = pend;
     $('nOk').textContent = todos.length - pend;
-
-    document.querySelectorAll('.chip').forEach(function (c) {
-      c.classList.toggle('on', c.dataset.f === filtro);
-    });
+    document.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c.dataset.f === filtro); });
 
     var vis = todos.filter(function (r) {
       if (filtro === 'pendentes' && r.sincronizado) return false;
@@ -609,31 +474,21 @@ summary{cursor:pointer;font-weight:700}
       ? vis.map(function (r) {
           var n = linhas(r.itens).length;
           return '<div class="cr' + (r.id === cur ? ' on' : '') + '" data-id="' + esc(r.id) + '" tabindex="0">'
-            + '<div class="crt">'
-            +   '<div class="proc">' + esc(r.procedimento || '(sem procedimento)') + '</div>'
-            +   '<span class="st ' + (r.sincronizado ? 'ok' : 'pend') + '">'
-            +     (r.sincronizado ? '✓ Salvo' : '⏳ Pendente')
-            +   '</span>'
-            + '</div>'
+            + '<div class="crt"><div class="proc">' + esc(r.procedimento || '(sem procedimento)') + '</div>'
+            + '<span class="st ' + (r.sincronizado ? 'ok' : 'pend') + '">' + (r.sincronizado ? '✓ Salvo' : '⏳ Pendente') + '</span></div>'
             + '<div class="med">' + esc(r.medico || '(sem médico)') + '</div>'
-            + '<div class="crr">'
-            +   '<span>' + esc([dataBR(r.data), n + (n === 1 ? ' item' : ' itens'), r.crm ? 'CRM ' + r.crm : ''].filter(Boolean).join(' · ')) + '</span>'
-            +   '<button class="lixo" data-del="' + esc(r.id) + '" title="Excluir">🗑</button>'
-            + '</div>'
-            + '</div>';
+            + '<div class="crr"><span>' + esc([dataBR(r.data), n + (n === 1 ? ' item' : ' itens'), r.crm ? 'CRM ' + r.crm : ''].filter(Boolean).join(' · ')) + '</span>'
+            + '<button class="lixo" data-del="' + esc(r.id) + '" title="Excluir">🗑</button></div></div>';
         }).join('')
-      : '<div class="vazio">' + (todos.length
-          ? 'Nenhum registro com este filtro.'
-          : 'Nenhum registro ainda. Preencha o formulário e toque em Salvar.') + '</div>';
+      : '<div class="vazio">' + (todos.length ? 'Nenhum registro com este filtro.' : 'Nenhum registro ainda. Preencha o formulário e toque em Salvar.') + '</div>';
   }
 
-  // ===== Backup / Importação =====
+  // ===== Backup e importação =====
   function paginaRegistro(r) {
     var it = linhas(r.itens).map(function (l) {
       var s = separar(l);
       return '<tr><td class="q">' + esc(s.q) + '</td><td>' + esc(s.n) + '</td></tr>';
     }).join('') || '<tr><td colspan="2" class="v">Nenhum item adicionado.</td></tr>';
-
     return '<div class="paper"><h1>Prescrição / Lista de Materiais</h1>'
       + '<p><strong>Médico(a):</strong> ' + esc(r.medico) + (r.crm ? ' · CRM ' + esc(r.crm) : '')
       + '<br><strong>Procedimento:</strong> ' + esc(r.procedimento)
@@ -646,22 +501,12 @@ summary{cursor:pointer;font-weight:700}
     var tudo = lerLocal();
     var pags = tudo.filter(function (r) { return !r.apagado; }).map(paginaRegistro).join('');
     var dados = JSON.stringify(tudo).replace(/<\//g, '<\\/');
-
-    var css = 'body{font-family:Georgia,serif;background:#f2f2f2;padding:24px}'
-      + '.paper{background:#fff;max-width:720px;margin:0 auto 24px;padding:40px;border:1px solid #ccc}'
-      + 'h1{text-align:center;font-size:1.3rem}'
-      + 'table{width:100%;border-collapse:collapse}'
-      + 'th{text-align:left;border-bottom:1px solid #000}'
-      + 'td{padding:6px 8px 6px 0;border-bottom:1px dotted #ccc}'
-      + '.q{width:70px;text-align:right;padding-right:14px}'
-      + '.v{color:#888}'
-      + '.pf{margin-top:50px;text-align:center}';
-
-    var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Backup de receituários</title><style>'
-      + css + '</style></head><body>'
-      + (pags || '<p>Nenhum registro.</p>')
+    var css = 'body{font-family:Georgia,serif;background:#f2f2f2;padding:24px}.paper{background:#fff;max-width:720px;margin:0 auto 24px;padding:40px;border:1px solid #ccc}'
+      + 'h1{text-align:center;font-size:1.3rem}table{width:100%;border-collapse:collapse}th{text-align:left;border-bottom:1px solid #000}'
+      + 'td{padding:6px 8px 6px 0;border-bottom:1px dotted #ccc}.q{width:70px;text-align:right;padding-right:14px}.v{color:#888}.pf{margin-top:50px;text-align:center}';
+    var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Backup de receituários</title><style>' + css
+      + '</style></head><body>' + (pags || '<p>Nenhum registro.</p>')
       + '<script type="application/json" id="backup-dados">' + dados + '<\/script></body></html>';
-
     var url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
     var a = document.createElement('a');
     a.href = url;
@@ -670,34 +515,24 @@ summary{cursor:pointer;font-weight:700}
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-
     msg('Backup baixado. Guarde o arquivo em um lugar seguro.', 'ok');
   }
 
+  // Importar só acrescenta. Nunca apaga o que já existe.
   function importar(texto) {
     var lista = null;
     try {
       var m = texto.match(/<script[^>]*id=["']backup-dados["'][^>]*>([\s\S]*?)<\/script>/i);
       lista = JSON.parse(m ? m[1] : texto);
-    } catch (e) {
-      lista = null;
-    }
-
-    if (!Array.isArray(lista)) {
-      return msg('Arquivo inválido: não é um backup reconhecível.', 'erro');
-    }
-
-    var validos = lista.filter(function (r) {
-      return r && typeof r === 'object';
-    }).map(function (r) {
+    } catch (e) { lista = null; }
+    if (!Array.isArray(lista)) return msg('Arquivo inválido: não é um backup reconhecível.', 'erro');
+    var validos = lista.filter(function (r) { return r && typeof r === 'object'; }).map(function (r) {
       return Object.assign({ apagado: false, atualizadoEm: 0 }, r, {
         id: typeof r.id === 'string' ? r.id : novoId(),
         sincronizado: false
       });
     });
-
     if (!gravarLocal(mesclar(lerLocal(), validos))) return;
-
     render();
     msg(validos.length + ' registros importados. Enviando ao servidor...');
     toast(validos.length + ' registros importados');
@@ -705,63 +540,84 @@ summary{cursor:pointer;font-weight:700}
   }
 
   // ===== Configuração =====
-  function abrirConfig() {
-    var c = cfg();
-    $('cfgServidor').value = c.servidor;
-    $('cfgSenha').value = c.senha;
-  }
-
+  function abrirConfig() { var c = cfg(); $('cfgServidor').value = c.servidor; $('cfgSenha').value = c.senha; }
   function salvarConfig() {
     var s = $('cfgServidor').value.trim();
     if (!s) return msg('Informe o endereço do servidor.', 'erro');
-
-    localStorage.setItem(CFG_KEY, JSON.stringify({
-      servidor: s,
-      senha: $('cfgSenha').value
-    }));
-
+    localStorage.setItem(CFG_KEY, JSON.stringify({ servidor: s, senha: $('cfgSenha').value }));
     toast('Configuração salva');
     testar();
     sincronizar(true);
   }
 
-  // ===== Eventos =====
-  ['medico', 'crm', 'procedimento', 'data', 'itens'].forEach(function (id) {
-    $(id).addEventListener('input', function () {
-      sujo = true;
-      papel();
-    });
+
+  // ===== Instalação e estado de conexão =====
+  var instalacaoPendente = null;
+  function emModoInstalado() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+  function atualizarEstadoRede() {
+    var semRede = !navigator.onLine;
+    $('offlineHint').hidden = !semRede;
+    if (semRede) aviso('off', 'Sem internet · dados neste aparelho');
+    else if ($('avisoTexto').textContent.indexOf('Sem internet') === 0) {
+      aviso(cfg().senha ? 'checking' : 'senha', cfg().senha ? 'Conexão disponível · verificando servidor' : 'Toque para configurar a senha');
+    }
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    instalacaoPendente = e;
+    if (!emModoInstalado()) $('btnInstalar').hidden = false;
   });
-
-  $('busca').addEventListener('input', render);
-
-  document.querySelectorAll('.chip').forEach(function (c) {
-    c.addEventListener('click', function () {
-      filtro = c.dataset.f;
-      render();
-    });
+  window.addEventListener('appinstalled', function () {
+    instalacaoPendente = null;
+    $('btnInstalar').hidden = true;
+    toast('Aplicativo instalado');
   });
-
-  $('grade').addEventListener('click', function (e) {
-    var d = e.target.closest('[data-del]');
-    if (d) {
-      e.stopPropagation();
-      excluir(d.dataset.del);
+  $('btnInstalar').addEventListener('click', function () {
+    if (instalacaoPendente) {
+      instalacaoPendente.prompt();
+      instalacaoPendente.userChoice.then(function () { instalacaoPendente = null; });
       return;
     }
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (ios) {
+      alert('Para instalar: toque em Compartilhar no Safari e escolha “Adicionar à Tela de Início”.');
+    } else {
+      alert('Para instalar, abra o menu do navegador e escolha “Instalar aplicativo” ou “Adicionar à tela inicial”.');
+    }
+  });
+  if (!emModoInstalado() && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('btnInstalar').hidden = false;
+  atualizarEstadoRede();
+  window.addEventListener('offline', atualizarEstadoRede);
+  window.addEventListener('online', function () { atualizarEstadoRede(); if (cfg().senha) sincronizar(false); });
+
+  // ===== Eventos =====
+  ['medico', 'crm', 'procedimento', 'data', 'itens'].forEach(function (id) {
+    $(id).addEventListener('input', function () { sujo = true; papel(); });
+  });
+  $('busca').addEventListener('input', render);
+  document.querySelectorAll('.chip').forEach(function (c) {
+    c.addEventListener('click', function () { filtro = c.dataset.f; render(); });
+  });
+  $('grade').addEventListener('click', function (e) {
+    var d = e.target.closest('[data-del]');
+    if (d) { e.stopPropagation(); excluir(d.dataset.del); return; }
     var c = e.target.closest('.cr');
     if (c) carregar(c.dataset.id);
   });
-
   $('btnSalvar').addEventListener('click', salvar);
   $('btnNovo').addEventListener('click', function () { novo(false); });
   $('btnPdf').addEventListener('click', function () {
     papel();
+    var tituloAnterior = document.title;
+    var v = valores();
+    document.title = 'Receituario - ' + (v.procedimento || 'Lista de Materiais').replace(/[\\/:*?\"<>|]+/g, '-');
     window.print();
+    window.setTimeout(function () { document.title = tituloAnterior; }, 1000);
   });
   $('btnBackup').addEventListener('click', baixarBackup);
   $('btnImportar').addEventListener('click', function () { $('arquivo').click(); });
-
   $('arquivo').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0];
     if (!f) return;
@@ -770,57 +626,38 @@ summary{cursor:pointer;font-weight:700}
     rd.readAsText(f);
     e.target.value = '';
   });
-
   $('aviso').addEventListener('click', function () { sincronizar(true); });
   $('btnSalvarCfg').addEventListener('click', salvarConfig);
   $('btnTestar').addEventListener('click', testar);
-
   $('grade').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.id) {
-      carregar(e.target.dataset.id);
-    }
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.id) carregar(e.target.dataset.id);
   });
-
   document.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-      e.preventDefault();
-      salvar();
-    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); salvar(); }
   });
-
-  window.addEventListener('beforeunload', function (e) {
-    if (sujo) {
-      e.preventDefault();
-      e.returnValue = '';
-    }
-  });
-
+  window.addEventListener('beforeunload', function (e) { if (sujo) { e.preventDefault(); e.returnValue = ''; } });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && cfg().senha) {
-      sincronizar(false);
-    }
+    if (document.visibilityState === 'visible' && cfg().senha) sincronizar(false);
   });
+  setInterval(function () { if (cfg().senha) sincronizar(false); }, INTERVALO);
 
-  window.addEventListener('online', function () {
-    if (cfg().senha) sincronizar(false);
-  });
-
-  setInterval(function () {
-    if (cfg().senha) sincronizar(false);
-  }, INTERVALO);
-
-  // ===== Inicialização =====
+  // ===== Início =====
   $('data').value = hojeISO();
   abrirConfig();
   papel();
   render();
-
-  if (cfg().senha) {
-    sincronizar(false);
-  } else {
-    aviso('senha', 'Toque para configurar a senha');
-  }
+  if (cfg().senha) sincronizar(false);
+  else aviso('senha', 'Toque para configurar a senha');
 })();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js").catch(function (erro) {
+      console.warn("Service Worker não registrado", erro);
+    });
+  });
+}
 </script>
 </body>
 </html>
